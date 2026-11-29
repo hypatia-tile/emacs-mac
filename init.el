@@ -2,8 +2,8 @@
 
 ;;; Package bootstrap
 
-;; Since I'm in the learning stage, show all errors.
-(setq debug-on-error t)
+;; To display the backtrace when an error occurs, uncomment the following line. This is useful for debugging the configuration.
+;; (setq debug-on-error t)
 
 ;; Use package manager
 (require 'package)
