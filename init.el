@@ -147,7 +147,8 @@
   ;;      naming it (`my-capture-project-drawer'), so the inbox shows which
   ;;      repository an item came from when it is refiled.
   ;;   p  a bare note, stamped like "i", appended to the current project's
-  ;;      .local.org (see `my-project-local-note-file'). The target is a
+  ;;      .local.org -- in a ghq clone a link into ~/org-notes/projects/
+  ;;      (see `my-project-local-note-file'). The target is a
   ;;      function, so it is resolved on every capture and errors out
   ;;      outside a project instead of writing somewhere under $HOME.
   (org-capture-templates
@@ -156,7 +157,7 @@
      ("j" "Journal" entry (file+olp+datetree "~/org-notes/journal.org")
       "* %<%H:%M> %^g\n%?")
      ("p" "Project note" entry (file my-project-local-note-file) "* %?\n%U\n"))
-   "Capture raw notes (i) and tasks (t) into the inbox, thoughts (j) into the journal, project notes (p) into .local.org.")
+   "Capture raw notes (i) and tasks (t) into the inbox, thoughts (j) into the journal, project notes (p) into .local.org (a link into org-notes in a ghq clone).")
   (org-startup-indented t)
   (org-log-done 'time)
   (org-startup-folded t)
@@ -361,11 +362,40 @@ Off (the default) means a suggestion appears only after `my-copilot-get'."
 ;; paths are ignored by the global git ignore that dotfiles-mac manages, so
 ;; they never enter a clone. `C-x p n' visits the file and `C-c c p' captures
 ;; into it; outside a project both stop with an error.
+;;
+;; In a ghq clone .local.org is a symlink into org-notes, so the notes are
+;; versioned and backed up there while still opening from the clone:
+;;   ~/ghqrepo/github.com/hypatia-tile/foo/.local.org
+;;     -> ~/org-notes/projects/github.com/hypatia-tile/foo.org
+;; A clone with no .local.org yet gets the link on first use. Projects
+;; outside the ghq root (`my-project-extra-roots') keep a plain file.
+(defconst my-project-notes-directory "~/org-notes/projects/"
+  "Where the notes behind each ghq clone's .local.org link live.")
+
 (defun my-project-local-note-file ()
-  "Return the current project's .local.org, or signal outside a project."
-  (if-let* ((project (project-current)))
-      (expand-file-name ".local.org" (project-root project))
-    (user-error "Not in a project: no .local.org to use")))
+  "Return the current project's .local.org, or signal outside a project.
+Under `ghq root' a missing .local.org is created as a symlink to the
+project's note in `my-project-notes-directory'.  Only the link and its
+target's directory are made; the note itself is written on the first
+save or capture."
+  (let* ((project (or (project-current)
+                      (user-error "Not in a project: no .local.org to use")))
+         (root (expand-file-name (project-root project)))
+         (link (expand-file-name ".local.org" root))
+         (ghq-root (file-name-as-directory
+                    (expand-file-name (car (process-lines "ghq" "root"))))))
+    ;; `file-symlink-p' as well: a link whose note is not written yet is
+    ;; dangling, and `file-exists-p' alone would report it as missing.
+    (when (and (not (file-symlink-p link))
+               (not (file-exists-p link))
+               (file-in-directory-p root ghq-root))
+      (let ((note (concat (expand-file-name
+                           (directory-file-name (file-relative-name root ghq-root))
+                           my-project-notes-directory)
+                          ".org")))
+        (make-directory (file-name-directory note) t)
+        (make-symbolic-link note link)))
+    link))
 
 (defun my-capture-project-drawer ()
   "Return a PROJECT property drawer for the buffer capture started from, or \"\"."
@@ -886,6 +916,12 @@ through, so C-u C-c f still prompts apheleia for a formatter."
 
 ;; Use spaces instead of tabs
 (setq-default indent-tabs-mode nil)
+
+;; Visit a symlink to a version-controlled file as that file, without asking.
+;; Each ghq clone's .local.org is such a link into org-notes (see Project-local
+;; notes under Tools), and the default `ask' would prompt on every visit,
+;; including the one `C-c c p' makes.
+(setq vc-follow-symlinks t)
 
 
 ;;; Keybindings (global)

@@ -318,9 +318,23 @@ attachments and split files. Both paths are ignored by the global git ignore
 in dotfiles-mac (=config/git/ignore=), so they never enter a clone; this
 config only reads and writes them.
 
+In a clone under =ghq root=, =.local.org= is a symlink into org-notes, which
+mirrors the clone's place under the ghq root:
+
+: ~/ghqrepo/github.com/hypatia-tile/foo/.local.org
+:   -> ~/org-notes/projects/github.com/hypatia-tile/foo.org
+
+so the notes are versioned and backed up in org-notes while still opening
+from the clone. A clone with no =.local.org= gets the link (and the note's
+directory) the first time =C-x p n= or =C-c c p= runs there; the note itself
+is only written on the first save or capture, and saving through the dangling
+link creates it. Projects outside the ghq root (=~/.emacs.d=, =~/org-notes=)
+keep a plain =.local.org=. =vc-follow-symlinks= is =t= so that visiting a link
+into the org-notes repository does not ask whether to follow it.
+
 - =C-x p n= (=my-project-open-local-note=) visits =<root>/.local.org=. A
-  missing file opens as an empty buffer and is written on the first save --
-  merely looking does not leave a file behind.
+  missing note opens as an empty buffer and is written on the first save --
+  merely looking leaves at most the link behind, not a note.
 - =C-c c p= appends a bare entry stamped with date and time, the same shape as
   the inbox template =i=.
 
