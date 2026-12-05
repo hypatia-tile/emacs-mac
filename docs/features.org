@@ -21,6 +21,7 @@ companion to the inline comments in =init.el= and the operational notes in
 | Git                       | magit                                             | =C-x g= status                                             |
 | Org                       | org (built-in)                                    | =C-c c= capture (=i= / =t= / =j= / =p=),                   |
 |                           |                                                   | =C-c a= agenda, =C-c l= store link                         |
+| Zenn export               | ox-zenn                                           | =C-c C-e z z= Org -> =<name>.md=                           |
 | Project switching         | project (built-in) + ghq                          | =C-x p p= switch, =C-x p f= find-file,                     |
 |                           |                                                   | =C-x p n= project-local note                               |
 | Bookmarks                 | bookmark (built-in) + consult                     | =C-x r m= set, =C-x r b= jump (consult), =C-x r l= list    |
@@ -216,6 +217,26 @@ The =markdown= and =markdown-inline= grammars are installed once, under a
 window system only, from the pinned sources the library already records.
 The batch health-check does not compile them. If a buffer is not
 fontified, run =M-x markdown-ts-mode-install-parsers=.
+
+* Zenn export (=C-c C-e z=, ox-zenn)
+=ox-zenn= (MELPA) adds a Zenn Markdown backend to the Org export
+dispatcher. It loads with =ox=, so it costs nothing until the first
+=C-c C-e=. =z z= writes =<name>.md= next to the =.org= file, =z Z= shows
+the result in a buffer, and =z o= writes and opens it.
+
+The frontmatter comes from keywords at the top of the file:
+
+#+begin_example
+,#+TITLE: A Zenn article
+,#+GFM_TAGS: emacs org
+,#+GFM_CUSTOM_FRONT_MATTER: :emoji 📝 :type tech :published false
+#+end_example
+
+Zenn's own syntax is written as Org: =#+attr_html: :x-type message= (or
+=details=) above a quote block, and =[[card://URL]]= for a link card. The
+2020 article by the author (=zenn.dev/conao3/articles/ox-zenn-usage=)
+says the package is on CELPA only; it has since moved to MELPA, so no
+extra archive is needed.
 
 * Formatting (=C-c f=, Biome via apheleia)
 The Next.js projects run [[https://biomejs.dev/][Biome]] as their formatter and linter: =@biomejs/biome=

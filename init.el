@@ -173,6 +173,14 @@
   :hook
   (org-mode . visual-line-mode))
 
+;; Zenn: export an Org file to Zenn Markdown with `C-c C-e z' (`z z' writes
+;; <name>.md next to the .org file). Frontmatter comes from #+TITLE,
+;; #+GFM_TAGS and #+GFM_CUSTOM_FRONT_MATTER. Loaded together with the export
+;; dispatcher (ox), so it costs nothing until the first export.
+(use-package ox-zenn
+  :ensure t
+  :after ox)
+
 
 ;;; Completion
 
