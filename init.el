@@ -125,11 +125,13 @@
   ("C-c a" . org-agenda)
   ("C-c c" . org-capture)
   :custom
-  (org-agenda-files '("~/org-notes/todo.org") "Tentative agenda file I am currently using.")
-  ;; The inbox is an unsorted drop zone for everything captured, so it stays
-  ;; out of `org-agenda-files'; items reach the agenda only once refiled
-  ;; (C-c C-w) into todo.org.
-  (org-refile-targets '((org-agenda-files :maxlevel . 1)))
+  ;; A directory entry makes Org collect every matching .org file under it
+  ;; (`org-agenda-file-regexp`), so TODOs in career/, projects/, knowledge/,
+  ;; and the rest of org-notes all reach the agenda.
+  (org-agenda-files '("~/org-notes") "Every .org file under org-notes.")
+  ;; Refile stays on todo.org alone: its level-1 headings are the project
+  ;; buckets. Expanding agenda must not widen the refile completion list.
+  (org-refile-targets '(("~/org-notes/todo.org" :maxlevel . 1)))
   (org-refile-use-outline-path 'file)
   (org-outline-path-complete-in-steps nil)
   (org-default-notes-file "~/org-notes/inbox.org" "Target of the capture templates' (file \"\") and (file+headline \"\" ...).")

@@ -397,6 +397,13 @@ Two facts behind the implementation:
 Verified: =i= and =t= from a git project get =:PROJECT:=, which
 =org-entry-get= reads back; =i= from a non-project directory gets none.
 
+** Agenda files vs refile targets
+=org-agenda-files= is the directory =~/org-notes=, so every matching =.org=
+file under it (career, projects, knowledge, inbox, …) feeds =C-c a=.
+=org-refile-targets= stays on =~/org-notes/todo.org= at maxlevel 1 only:
+widening the agenda must not widen the refile completion list, whose
+level-1 headings remain the project buckets.
+
 * Per-directory environments (nix flake + direnv)
 This machine uses =direnv= + =nix-direnv= with a =.envrc= (=use flake=) per
 project directory. Two independent paths make those environments work inside
