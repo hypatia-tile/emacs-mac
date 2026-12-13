@@ -510,9 +510,9 @@ columns wide, below otherwise."
 ;; already maps go-ts-mode, go-mod-ts-mode and go-work-ts-mode to it, so no
 ;; `eglot-server-programs' entry is needed), OCaml (ocamllsp; that same table
 ;; maps tuareg-mode, and so tuareg-interface-mode, to it), TypeScript/TSX
-;; (typescript-language-server; that same table maps both ts modes to it), and
+;; (typescript-language-server; that same table maps both ts modes to it),
 ;; LaTeX (texlab; AUCTeX's LaTeX-mode is recognized as a tex-mode derivative by
-;; that same table). Servers are found via PATH (exec-path-from-shell) or,
+;; that same table), and Flix (`flix lsp'; entry below). Servers are found via PATH (exec-path-from-shell) or,
 ;; inside a project, via the flake toolchain that envrc applies; clangd reads
 ;; compile_commands.json. Standard Emacs facilities do the rest: eldoc (hover),
 ;; flymake (diagnostics, see below), xref (M-. ; go-back on C-c ,),
@@ -527,7 +527,8 @@ columns wide, below otherwise."
   :hook ((c-mode c++-mode rust-ts-mode
           go-ts-mode go-mod-ts-mode go-work-ts-mode
           tuareg-mode
-          typescript-ts-mode tsx-ts-mode LaTeX-mode)
+          typescript-ts-mode tsx-ts-mode LaTeX-mode
+          flix-mode)
          . eglot-ensure)
   :bind (:map eglot-mode-map
               ("C-c f" . my-format-buffer))
@@ -538,7 +539,9 @@ columns wide, below otherwise."
   ;; tex-mode derivative) to texlab so completion, diagnostics and C-c f all
   ;; come from one server. texlab formats out of the box via latexindent, so no
   ;; extra workspace configuration is needed.
-  (add-to-list 'eglot-server-programs '((tex-mode) . ("texlab"))))
+  (add-to-list 'eglot-server-programs '((tex-mode) . ("texlab")))
+  ;; Flix: eglot has no built-in entry. The compiler is its own server.
+  (add-to-list 'eglot-server-programs '((flix-mode) . ("flix" "lsp"))))
 
 ;; Rust: use the built-in tree-sitter mode. It needs the Rust grammar, so
 ;; record its source and install it once if missing -- but only under a window
@@ -669,6 +672,17 @@ columns wide, below otherwise."
     (when (and (memq window-system '(mac ns x))
                (not (treesit-language-available-p (car src))))
       (treesit-install-language-grammar (car src)))))
+
+;; Flix: no package. flix/emacs (the official mode) is a bare prog-mode
+;; derivative plus a jar downloader keyed on flix.toml that would bypass the
+;; project's flake, so define the mode here. Everything else -- highlighting,
+;; completion, diagnostics, C-c f -- comes from the compiler's own LSP server
+;; (`flix lsp', over stdio; eglot entry above), which the project's flake puts
+;; on PATH via envrc. Colour arrives as LSP semantic tokens, which Emacs 31's
+;; eglot applies by itself; without a running server the buffer is plain text.
+(define-derived-mode flix-mode prog-mode "Flix"
+  "Major mode for the Flix programming language.")
+(add-to-list 'auto-mode-alist '("\\.flix\\'" . flix-mode))
 
 ;; Markdown: highlighting only. Emacs 31 ships `markdown-ts-mode` and does
 ;; not enable it, because the mode is still experimental. It fontifies
