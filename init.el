@@ -512,7 +512,9 @@ columns wide, below otherwise."
 ;; maps tuareg-mode, and so tuareg-interface-mode, to it), TypeScript/TSX
 ;; (typescript-language-server; that same table maps both ts modes to it),
 ;; LaTeX (texlab; AUCTeX's LaTeX-mode is recognized as a tex-mode derivative by
-;; that same table), and Flix (`flix lsp'; entry below). Servers are found via PATH (exec-path-from-shell) or,
+;; that same table), Python (python-ts-mode; that same table lists several
+;; servers and starts the first one on PATH -- see the Python block below),
+;; and Flix (`flix lsp'; entry below). Servers are found via PATH (exec-path-from-shell) or,
 ;; inside a project, via the flake toolchain that envrc applies; clangd reads
 ;; compile_commands.json. Standard Emacs facilities do the rest: eldoc (hover),
 ;; flymake (diagnostics, see below), xref (M-. ; go-back on C-c ,),
@@ -528,7 +530,7 @@ columns wide, below otherwise."
           go-ts-mode go-mod-ts-mode go-work-ts-mode
           tuareg-mode
           typescript-ts-mode tsx-ts-mode LaTeX-mode
-          flix-mode)
+          python-ts-mode flix-mode)
          . eglot-ensure)
   :bind (:map eglot-mode-map
               ("C-c f" . my-format-buffer))
@@ -683,6 +685,32 @@ columns wide, below otherwise."
 (define-derived-mode flix-mode prog-mode "Flix"
   "Major mode for the Flix programming language.")
 (add-to-list 'auto-mode-alist '("\\.flix\\'" . flix-mode))
+
+;; Python: use the built-in tree-sitter mode. Emacs 31 still opens .py files
+;; in the regex-based `python-mode', so remap it to `python-ts-mode'. python.el
+;; registers the grammar source itself (as go-ts-mode does), so this block only
+;; installs the grammar when it is missing -- and only under a window system,
+;; to keep the batch health-check offline.
+;;
+;; The language server comes from the project's flake via envrc; nothing
+;; global is installed. eglot's built-in table maps python-ts-mode to a list
+;; of servers (rass, pylsp, basedpyright, pyright, pyrefly, ty, jedi, ruff) and
+;; starts the first one found on PATH; if several are found it asks. The
+;; intended one is basedpyright: completion, hover docs, go-to-definition and
+;; type errors -- the most help while learning the language. No server pin
+;; here, so a project may provide another.
+;;
+;; No formatter yet: basedpyright does not format, so C-c f does nothing in a
+;; Python buffer. When formatting is wanted, the likely step is apheleia with
+;; Ruff for python-ts-mode only, the way Biome is wired for TypeScript.
+(use-package python
+  :ensure nil
+  :init
+  (add-to-list 'major-mode-remap-alist '(python-mode . python-ts-mode))
+  :config
+  (when (and (memq window-system '(mac ns x))
+             (not (treesit-language-available-p 'python)))
+    (treesit-install-language-grammar 'python)))
 
 ;; Markdown: highlighting only. Emacs 31 ships `markdown-ts-mode` and does
 ;; not enable it, because the mode is still experimental. It fontifies
